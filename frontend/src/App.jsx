@@ -25,13 +25,16 @@ function App() {
     });
   };
 
-  const removeFromCart = (id) => {
-    axios.delete(`http://localhost:5000/api/cart/${id}`)
-      .then(() => {
-        alert("Removed ✅");
-        fetchCart();
-      });
-  };
+ const removeFromCart = async (id) => {
+  try {
+    const res = await axios.delete(`http://localhost:5000/api/cart/${id}`);
+    console.log("Removed:", res.data);
+    fetchCart(); 
+  } catch (error) {
+    console.error("❌ Remove failed:", error);
+    alert("Remove failed!");
+  }
+};
 
   const handleCheckout = async () => {
   const res = await fetch("http://localhost:5000/api/checkout", {
@@ -87,7 +90,7 @@ function App() {
           <div key={item.id} style={{ borderBottom: "1px solid #ccc", padding: "10px" }}>
             <strong>{item.name}</strong>
             <p>Qty: {item.qty} × ₹{item.price}</p>
-            <button onClick={() => removeFromCart(item.id)}>Remove</button>
+            <button onClick={() => removeFromCart(item._id)}>Remove</button>
           </div>
         ))}
 
@@ -98,20 +101,30 @@ function App() {
         <input id="name" type="text" placeholder="Name" style={{ marginBottom: 10, display: "block" }} />
         <input id="email" type="email" placeholder="Email" style={{ marginBottom: 10, display: "block" }} />
 
-        <button onClick={() => {
-          const name = document.getElementById("name").value;
-          const email = document.getElementById("email").value;
+       <button
+         onClick={() => {
+        const name = document.getElementById("name").value;
+        const email = document.getElementById("email").value;
 
-          axios.post("http://localhost:5000/api/checkout", {
-            name, email, cartItems: cart
-          }).then(res => {
-            alert(`✅ Order Placed!\nTotal: ₹${res.data.total}\nTime: ${res.data.timestamp}`);
-            setCart([]);
-            setPage("products");
-          });
-        }}>
-          Confirm Checkout ✅
-        </button>
+        axios.post("http://localhost:5000/api/checkout", { name, email })
+        .then(res => {
+        const receipt = res.data.receipt;
+        alert(
+          `✅ Order Placed!
+        Name: ${receipt.name}
+        Email: ${receipt.email}
+        Total: ₹${receipt.total}
+        Time: ${receipt.timestamp}`
+        );
+        setCart([]);
+        setPage("products");
+      })
+      .catch(err => alert(err.response?.data?.message || "Checkout Failed"));
+     }}
+       >
+      Confirm Checkout ✅
+      </button>
+
       </>
     )}
   </>
